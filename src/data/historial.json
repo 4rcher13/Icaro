@@ -1,30 +1,6 @@
 [
   {
     "role": "user",
-    "text": "puedes ver que tengo abierto en visual studio code 90 minutos"
-  },
-  {
-    "role": "system",
-    "source": "ActionService",
-    "event_type": "action_executed",
-    "text": "[ActionService|action_executed] abrir_aplicacion: Se abrió vscode"
-  },
-  {
-    "role": "user",
-    "text": "dame la hora"
-  },
-  {
-    "role": "system",
-    "source": "ActionService",
-    "event_type": "action_executed",
-    "text": "[ActionService|action_executed] dar_hora_fecha: Son las 01:08 PM."
-  },
-  {
-    "role": "model",
-    "text": "Son las 01:08 PM."
-  },
-  {
-    "role": "user",
     "text": "abre el bloc de notas"
   },
   {
@@ -182,5 +158,35 @@
   {
     "role": "model",
     "text": "Entendido."
+  },
+  {
+    "role": "system",
+    "source": "TestMCP",
+    "event_type": "test_event",
+    "text": "Test content"
+  },
+  {
+    "role": "system",
+    "source": "TestMCP",
+    "event_type": "test_event",
+    "text": "Test content"
+  },
+  {
+    "role": "system",
+    "source": "TestMCP",
+    "event_type": "test_event",
+    "text": "Test content"
+  },
+  {
+    "role": "system",
+    "source": "TestMCP",
+    "event_type": "test_event",
+    "text": "Test content"
+  },
+  {
+    "role": "system",
+    "source": "TestMCP",
+    "event_type": "test_event",
+    "text": "Test content"
   }
 ]

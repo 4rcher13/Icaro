@@ -54,8 +54,8 @@ class TestAI(unittest.TestCase):
         mock_response.text = '{"intent": "abrir_aplicacion", "target": "excel", "respuesta": "Abriendo Excel"}'
         self.ai.client.models.generate_content.return_value = mock_response
         
-        # Usar un comando que NO se resuelve localmente (sin palabras clave como abre/busca/pon/hora)
-        res = self.ai.route_command("necesito que me lances el programa de hojas de cálculo por favor amigo")
+        # Usar un comando simple que NO se resuelve localmente
+        res = self.ai.route_command("lanzar excel")
         self.assertEqual(res["intent"], "abrir_aplicacion")
         self.assertEqual(res["target"], "excel")
 

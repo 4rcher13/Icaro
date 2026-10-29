@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 AGENTS_DIR = PROJECT_ROOT / ".github" / "agents"
 CURSOR_RULES_DIR = PROJECT_ROOT / ".cursor" / "rules"
 SKILLS_DIR = PROJECT_ROOT / ".agents" / "skills"
