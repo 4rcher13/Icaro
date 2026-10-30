@@ -1,8 +1,13 @@
 # Ícaro — Modular Voice Assistant
 
 Languages:
+
 - English (default)
 - Español: [README.es.md](README.es.md)
+
+Research, Reviewed Repositories, and Potential Features:
+
+- Investigacion: [Investigacion.md](Investigacion.md)
 
 Ícaro is a state-of-the-art, modular, voice-activated AI assistant designed to run locally on Windows. It features a robust state-machine architecture, real-time telemetry, semantic memory (RAG) powered by ChromaDB, dynamic command execution, and deep integration with the Model Context Protocol (MCP).
 
@@ -62,20 +67,24 @@ graph TD
    cd Asistente-IA
 ```
 
-2. **Create and Activate a Virtual Environment**:
+1. **Create and Activate a Virtual Environment**:
 
    - **Windows (PowerShell)**:
+
       ```powershell
      python -m venv .venv
      .\.venv\Scripts\Activate.ps1
       ```
+
    - **Linux / macOS**:
+
      ```bash
      python3 -m venv .venv
      source .venv/bin/activate
      ```
 
-3. **Install Dependencies**:
+2. **Install Dependencies**:
+
    ```bash
    pip install -r requirements.txt
    ```
@@ -85,6 +94,7 @@ graph TD
 ## Configuration
 
 1. Copy `.env.example` to `.env`:
+
    ```bash
    cp .env.example .env
    ```
@@ -179,6 +189,7 @@ Alternatively, you can run the PowerShell script:
 ### Manual Launch
 
 To start the assistant directly without the widget:
+
 ```bash
 python -m src.main
 ```
@@ -220,6 +231,7 @@ python -Xutf8 -m pytest tests/ -v --tb=short
 ```
 
 Or use the helper script:
+
 ```powershell
 .\run_tests.ps1 all
 ```
@@ -227,6 +239,7 @@ Or use the helper script:
 ### Run Security Vulnerability Scanning
 
 To inspect the codebase for secrets leak, SQL injection vectors, or insecure code patterns:
+
 ```powershell
 .\security_scan.ps1
 ```
