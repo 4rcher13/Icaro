@@ -50,8 +50,6 @@ graph TD
 1. **Python 3.10 - 3.12** installed on your system.
 2. **PortAudio** (required for `pyaudio`):
    - **Windows**: PyAudio is installed via pre-built wheels in python requirements automatically.
-   - **Linux** (Debian/Ubuntu): Run `sudo apt-get install portaudio19-dev python3-pyaudio`.
-   - **macOS**: Run `brew install portaudio`.
 3. **Ollama** (Optional, for offline local models):
    - Download and install [Ollama](https://ollama.com).
    - Pull the default model: `ollama pull qwen2.5:1.5b`.
@@ -76,19 +74,11 @@ graph TD
      .\.venv\Scripts\Activate.ps1
       ```
 
-   - **Linux / macOS**:
-
-     ```bash
-     python3 -m venv .venv
-     source .venv/bin/activate
-     ```
-
 2. **Install Dependencies**:
 
    ```bash
    pip install -r requirements.txt
    ```
-
 ---
 
 ## Configuration
@@ -107,31 +97,6 @@ graph TD
    - `GITHUB_TOKEN`: GitHub Personal Access Token (optional, for GitHub MCP).
 
 ---
-
-## OVERVIEW WITH CODEX
-
-Codex was used throughout the project lifecycle as an engineering collaborator rather than a simple code generator. It participated in system architecture design, iterative debugging, code refactoring, C++ audio service integration, prompt engineering, Git workflow management, and the implementation of new AI capabilities.
-
-## Areas of Application
-
-- **System Architecture Design**: Codex assisted in designing the overall system structure of Icaro, defining module boundaries, component responsibilities, and the communication flow between the local LLM backend, the RAG pipeline, and the desktop interface.
-
-- **Refactoring**: Iterative refactoring sessions with Codex helped clean up early prototypes, improving separation of concerns, reducing coupling between modules, and making the codebase more maintainable as the project grew in complexity.
-
-- **Code Generation**: Codex was used to generate boilerplate, utility functions, API wrappers, and integration scaffolding, significantly accelerating development speed across Python and C++ components.
-
-- **Optimization**: Performance-critical paths, including embedding generation, audio buffering, and LLM inference calls, were analyzed and optimized with Codex guidance, focusing on latency reduction and resource efficiency.
-
-- **Debugging**: Complex bugs across the audio pipeline, LLM response handling, and MCP integration were diagnosed collaboratively with Codex, helping trace root causes and suggest targeted fixes.
-
-- **Agent Design**: The design of Icaro's AI agent behavior, including tool selection logic, memory retrieval strategies, and context management, was developed iteratively with Codex input on prompt structure and agent orchestration patterns.
-
-- **C++ / Python Integration**: Codex facilitated the integration between the C++ audio service and the Python application core, assisting with interface design, data serialization, and cross-language communication patterns.
-
-- **Project Organization**: Codex helped structure the repository layout, enforce consistent naming conventions, and maintain clean module hierarchies as the project scaled.
-
-- **Testing**: Test strategies, unit test scaffolding, and edge-case identification were developed with Codex assistance to improve reliability across the project's core features.
-
 ## Features
 
 ### Planned & In Progress
