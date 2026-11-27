@@ -32,6 +32,9 @@ _LOCAL_PATTERNS: list[Tuple[list[str], Dict[str, Any]]] = [
     # Suspender
     (["suspende", "suspender", "dormir equipo", "apaga la pantalla"],
      {"intent": "suspender_equipo", "target": None, "respuesta": "Suspendiendo el equipo."}),
+    # Actualizar programas instalados
+    (["actualiza programas", "actualizar programas", "actualiza aplicaciones", "actualizar aplicaciones", "escanear programas", "escanear pc"],
+     {"intent": "actualizar_programas", "target": None, "respuesta": "Actualizando catálogo de programas instalados."}),
     # Click
     (["haz click", "click", "clic"],
      {"intent": "hacer_click", "target": None, "respuesta": "Click."}),
@@ -79,9 +82,13 @@ def local_fallback(text: str) -> Optional[Dict[str, Any]]:
         )
         return {"intent": "buscar_google", "target": query, "respuesta": f"Buscando {query}."}
 
-    # Abrir app genérica
-    if any(w in t for w in ["abre", "abrir", "open"]):
-        app = t.replace("abre", "").replace("abrir", "").replace("open", "").strip()
+    # Abrir app genérica (soporta "abre ...", "inicia ...", "ejecuta ...", "lanza ...")
+    verbos_abrir = ["abre", "abrir", "open", "inicia", "iniciar", "ejecuta", "ejecutar", "lanza", "lanzar"]
+    if any(w in t for w in verbos_abrir):
+        app = t
+        for kw in verbos_abrir:
+            app = app.replace(kw, "")
+        app = app.strip()
         if app:
             return {"intent": "abrir_aplicacion", "target": app, "respuesta": f"Intentando abrir {app}."}
 

@@ -44,6 +44,17 @@ def test_local_fallback_aplicaciones():
     assert res_note["intent"] == "abrir_aplicacion"
     assert res_note["target"] == "notepad"
 
+    res_inicia = local_fallback("inicia spotify")
+    assert res_inicia["intent"] == "abrir_aplicacion"
+    assert res_inicia["target"] == "spotify"
+
+
+@pytest.mark.unit
+def test_local_fallback_actualizar_programas():
+    res_actualiza = local_fallback("actualizar programas")
+    assert res_actualiza is not None
+    assert res_actualiza["intent"] == "actualizar_programas"
+
 
 @pytest.mark.unit
 def test_local_fallback_dynamic_youtube_and_google():

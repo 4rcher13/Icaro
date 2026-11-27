@@ -8,6 +8,7 @@ import subprocess
 import logging
 from importlib import import_module
 from typing import Any, Dict, Optional, cast
+from .app_scanner import AppScannerService
 from ..core.event_bus import bus, EventType
 from ..core.shared_memory import log_event
 
@@ -52,9 +53,10 @@ ALLOWED_APPS: Dict[str, str] = {
 class ActionService:
     """Ejecuta acciones en el sistema operativo sin lógica de cerebro ni audio."""
     
-    def __init__(self):
+    def __init__(self, app_scanner: Optional[Any] = None):
         self.obsidian_mcp = None
         self.ai_service = None  # Inyectado para visión multimodal
+        self.app_scanner = app_scanner or AppScannerService()
 
     def set_obsidian_mcp(self, mcp: Optional[Any]) -> None:
         """Inyección de dependencia para acciones de conocimiento."""
@@ -86,6 +88,8 @@ class ActionService:
             res = self._cerrar_ventana(config.get("target", ""))
         elif intent in ("abrir_aplicacion", "open_app"):
             res = self._abrir_aplicacion(config.get("target", ""))
+        elif intent in ("actualizar_programas", "escanear_programas"):
+            res = self._actualizar_programas()
         elif intent == "crear_carpeta":
             res = self._crear_carpeta(config.get("target", ""))
         elif intent == "escribir_texto":
@@ -111,31 +115,20 @@ class ActionService:
         return res
 
     def _abrir_aplicacion(self, nombre_app: Optional[str]) -> str:
-        """Abre una aplicación de forma segura usando una whitelist."""
+        """Abre una aplicación de forma dinámica usando el catálogo escaneado del sistema."""
         if not nombre_app: 
             return "Sin aplicación destino."
             
-        nombre_lower = nombre_app.lower().strip()
+        nombre_clean = nombre_app.strip()
         
-        # Validación contra whitelist
-        if nombre_lower not in ALLOWED_APPS:
-            return f"Acceso denegado: '{nombre_app}' no está en la lista blanca de seguridad."
-            
-        comando = ALLOWED_APPS[nombre_lower]
-        sistema = platform.system()
-        
-        try:
-            if sistema == "Windows":
-                # Usamos shell=True solo porque los comandos vienen de una whitelist controlada
-                # 'start' es un comando interno de cmd.exe
-                subprocess.run(["cmd", "/c", "start", comando], shell=False)
-            elif sistema == "Darwin":
-                subprocess.run(["open", "-a", comando], check=True)
-            else:
-                subprocess.run([comando], check=True, start_new_session=True)
-            return f"Se abrió {nombre_app}"
-        except Exception as e:
-            return f"Error al abrir {nombre_app}: {str(e)}"
+        # 1. Compatibilidad: si el nombre está en ALLOWED_APPS y el escáner no lo tuviera
+        # intentamos ejecutarlo mediante el escáner dinámico como vía principal
+        return self.app_scanner.ejecutar_programa(nombre_clean)
+
+    def _actualizar_programas(self) -> str:
+        """Re-escanea y actualiza la lista de programas instalados en el equipo."""
+        apps = self.app_scanner.escanear_aplicaciones()
+        return f"Catálogo actualizado. Se encontraron {len(apps)} programas instalados."
 
     def _cerrar_ventana(self, nombre_ventana: str) -> str:
         _ensure_gui_modules()
