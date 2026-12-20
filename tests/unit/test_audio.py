@@ -55,6 +55,16 @@ class TestAudio(unittest.TestCase):
         res = self.audio.escuchar(timeout_silencio=0.1, limite_segundo=1)
         self.assertEqual(res, "")
 
+    @patch("src.services.audio_service.WEBRTCVAD_AVAILABLE", False)
+    @patch("src.services.audio_service.webrtcvad", None)
+    def test_graceful_fallback_without_webrtcvad(self):
+        """Si webrtcvad no está disponible, AudioService no falla y cae a legacy."""
+        audio_no_vad = AudioService(microphone=self.mock_mic)
+        self.assertIsNone(audio_no_vad.vad)
+        with patch.object(audio_no_vad, "escuchar_legacy", return_value="ok") as mock_legacy:
+            self.assertEqual(audio_no_vad.escuchar_vad(), "ok")
+            mock_legacy.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,5 @@
 # IA / LLM
-google-genai>=0.5.0           # SDK nuevo oficial de Gemini (reemplaza google-generativeai)
-google-generativeai>=0.4.0    # Mantenido por compatibilidad
+google-genai>=0.5.0           # SDK oficial de Gemini
 ollama
 rapidfuzz
 openai>=2.37.0                # Para integracion con NVIDIA API / DeepSeek Cloud
@@ -9,14 +8,14 @@ openai>=2.37.0                # Para integracion con NVIDIA API / DeepSeek Cloud
 SpeechRecognition
 pyttsx3
 Pyaudio
-webrtcvad
+webrtcvad-wheels              # Wheels precompilados para Windows / Python 3.10-3.14
 sounddevice
 gTTS
 numpy                         # Requerido por sounddevice para el VAD callback
+onnxruntime                   # Requerido por Silero VAD
 
 # Memoria Semantica (RAG)
 chromadb
-sentence-transformers
 
 # Automatizacion GUI
 pyautogui>=0.9.54

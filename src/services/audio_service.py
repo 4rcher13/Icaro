@@ -74,7 +74,13 @@ else:
 
 import pyttsx3
 import speech_recognition as sr
-import webrtcvad
+try:
+    import webrtcvad
+    WEBRTCVAD_AVAILABLE = True
+except ImportError:
+    webrtcvad = None  # type: ignore[assignment]
+    WEBRTCVAD_AVAILABLE = False
+    logging.warning("webrtcvad no está instalado. WebRTC VAD desactivado.")
 
 try:
     import sounddevice as sd
@@ -138,7 +144,11 @@ class AudioService:
         self.microphone = microphone
         self.on_feedback = on_feedback
         
-        self.vad = webrtcvad.Vad(VAD_AGGRESSIVENESS) if SD_AVAILABLE else None
+        self.vad = (
+            webrtcvad.Vad(VAD_AGGRESSIVENESS)
+            if SD_AVAILABLE and WEBRTCVAD_AVAILABLE and webrtcvad is not None
+            else None
+        )
         
         # Inicializar Silero VAD si la DLL de captura está disponible
         self.silero_vad = None
@@ -298,6 +308,9 @@ class AudioService:
         """
         Escucha usando WebRTC VAD y sounddevice para latencia cero al finalizar.
         """
+        if not SD_AVAILABLE or self.vad is None:
+            return self.escuchar_legacy()
+
         frame_duration_ms = 30
         frame_size = int(AUDIO_RATE * (frame_duration_ms / 1000.0))
         

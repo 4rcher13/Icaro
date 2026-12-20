@@ -225,11 +225,9 @@ config = ConfigView()
 def check_dependencies() -> None:
     """Verifica que las librerías necesarias estén instaladas."""
     required_modules = {
-        "pyaudio": "pyaudio",
-        "webrtcvad": "webrtcvad",
         "speech_recognition": "SpeechRecognition",
         "ollama": "ollama",
-        "google.genai": "google-generativeai",
+        "google.genai": "google-genai",
     }
 
     missing: List[str] = []
