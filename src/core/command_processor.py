@@ -21,7 +21,12 @@ _DEFAULT_RESPONSE = "Entendido."
 _ACTION_ERROR_RESPONSE = "No pude completar la accion solicitada."
 _INVALID_PLAN_RESPONSE = "No pude generar un plan valido para esa tarea."
 _PLAN_TASK_INTENT = "plan_task"
-_DIRECT_RESPONSE_INTENTS = frozenset(("dar_hora_fecha", "ver_pantalla"))
+_DIRECT_RESPONSE_INTENTS = frozenset((
+    "dar_hora_fecha",
+    "ver_pantalla",
+    "actualizar_programas",
+    "escanear_programas",
+))
 _UNKNOWN_ACTION_MARKER = "desconocida:"
 
 # Vocabulario canonico de intents locales reconocibles por fonetica

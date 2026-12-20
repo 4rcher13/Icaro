@@ -1,6 +1,8 @@
-import logging
 import functools
-from typing import Optional, Dict, Any, Tuple
+import logging
+import re
+from typing import Any, Dict, Optional, Tuple
+
 from ...utils.text_utils import normalize_text
 
 logger = logging.getLogger(__name__)
@@ -9,87 +11,96 @@ logger = logging.getLogger(__name__)
 # Respuestas locales (sin IA) para comandos frecuentes
 # ---------------------------------------------------------------------------
 
-_LOCAL_PATTERNS: list[Tuple[list[str], Dict[str, Any]]] = [
+_LOCAL_PATTERNS: list[Tuple[list[str], Tuple[Optional[str], Optional[str], str]]] = [
     # Hora y fecha
-    (["hora", "time", "qué hora"],
-     {"intent": "dar_hora_fecha", "target": "hora", "respuesta": "La hora es."}),
-    (["fecha", "día", "date", "qué día"],
-     {"intent": "dar_hora_fecha", "target": "fecha", "respuesta": "La fecha es."}),
+    (["hora", "time", "qué hora"], ("dar_hora_fecha", "hora", "La hora es.")),
+    (["fecha", "día", "date", "qué día"], ("dar_hora_fecha", "fecha", "La fecha es.")),
     # Volumen
-    (["sube el volumen", "más volumen", "subir volumen"],
-     {"intent": "control_volumen", "target": "subir", "respuesta": "Subiendo el volumen."}),
-    (["baja el volumen", "menos volumen", "bajar volumen", "baja volumen"],
-     {"intent": "control_volumen", "target": "bajar", "respuesta": "Bajando el volumen."}),
-    (["silencio", "mute", "silencia", "silenciar", "callate"],
-     {"intent": "control_volumen", "target": "silenciar", "respuesta": "Silenciando el audio."}),
+    (["sube el volumen", "más volumen", "subir volumen"], ("control_volumen", "subir", "Subiendo el volumen.")),
+    (["baja el volumen", "menos volumen", "bajar volumen", "baja volumen"], ("control_volumen", "bajar", "Bajando el volumen.")),
+    (["silencio", "mute", "silencia", "silenciar", "callate"], ("control_volumen", "silenciar", "Silenciando el audio.")),
     # Calculadora / notepad / VSCode
-    (["calculadora", "calcula"],
-     {"intent": "abrir_aplicacion", "target": "calculadora", "respuesta": "Abriendo calculadora."}),
-    (["notepad", "bloc de notas"],
-     {"intent": "abrir_aplicacion", "target": "notepad", "respuesta": "Abriendo Bloc de Notas."}),
-    (["código", "vscode", "visual studio"],
-     {"intent": "abrir_aplicacion", "target": "vscode", "respuesta": "Abriendo Visual Studio Code."}),
+    (["calculadora", "calcula"], ("abrir_aplicacion", "calculadora", "Abriendo calculadora.")),
+    (["notepad", "bloc de notas"], ("abrir_aplicacion", "notepad", "Abriendo Bloc de Notas.")),
+    (["código", "vscode", "visual studio"], ("abrir_aplicacion", "vscode", "Abriendo Visual Studio Code.")),
     # Suspender
-    (["suspende", "suspender", "dormir equipo", "apaga la pantalla"],
-     {"intent": "suspender_equipo", "target": None, "respuesta": "Suspendiendo el equipo."}),
+    (["suspende", "suspender", "dormir equipo", "apaga la pantalla"], ("suspender_equipo", None, "Suspendiendo el equipo.")),
     # Actualizar programas instalados
-    (["actualiza programas", "actualizar programas", "actualiza aplicaciones", "actualizar aplicaciones", "escanear programas", "escanear pc"],
-     {"intent": "actualizar_programas", "target": None, "respuesta": "Actualizando catálogo de programas instalados."}),
+    (
+        ["actualiza programas", "actualizar programas", "actualiza aplicaciones", "actualizar aplicaciones", "escanear programas", "escanear pc"],
+        ("actualizar_programas", None, "Actualizando catálogo de programas instalados."),
+    ),
     # Click
-    (["haz click", "click", "clic"],
-     {"intent": "hacer_click", "target": None, "respuesta": "Click."}),
+    (["haz click", "click", "clic"], ("hacer_click", None, "Click.")),
     # Saludos
-    (["hola", "hey", "buenas", "que onda"],
-     {"intent": None, "target": None, "respuesta": "Hola, ¿en qué te ayudo?"}),
+    (["hola", "hey", "buenas", "que onda"], (None, None, "Hola, ¿en qué te ayudo?")),
 ]
 
-# Pre-normalizar los keywords al importar (una sola vez)
-_NORMALIZED_PATTERNS = [
-    ([normalize_text(kw) for kw in keywords], data)
+
+def _compile_word_boundary_regex(keywords: list[str]) -> re.Pattern[str]:
+    """Compila un regex con límites de palabra (\\b) ordenando de más largo a más corto."""
+    normed = sorted({normalize_text(kw) for kw in keywords if kw.strip()}, key=len, reverse=True)
+    return re.compile(r"\b(?:" + "|".join(re.escape(kw) for kw in normed) + r")\b")
+
+
+_COMPILED_PATTERNS: list[Tuple[re.Pattern[str], Tuple[Optional[str], Optional[str], str]]] = [
+    (_compile_word_boundary_regex(keywords), data)
     for keywords, data in _LOCAL_PATTERNS
 ]
 
+_YT_TRIGGER_RE = re.compile(r"\b(?:youtube|pon\s+musica|reproduce|musica)\b|^pon\s+")
+_YT_STRIP_RE = _compile_word_boundary_regex(["abre", "pon", "reproduce", "musica", "youtube", "en"])
+
+_GOOGLE_TRIGGER_RE = _compile_word_boundary_regex(["busca", "buscame", "google"])
+_GOOGLE_STRIP_RE = _compile_word_boundary_regex(["busca", "buscame", "en google", "google"])
+
+_OPEN_VERBS = ["abre", "abrir", "open", "inicia", "iniciar", "ejecuta", "ejecutar", "lanza", "lanzar"]
+_OPEN_APP_RE = _compile_word_boundary_regex(_OPEN_VERBS)
+
+
+def _clean_query(text: str, strip_re: re.Pattern[str]) -> str:
+    return re.sub(r"\s+", " ", strip_re.sub(" ", text)).strip()
+
 
 @functools.lru_cache(maxsize=128)
-def local_fallback(text: str) -> Optional[Dict[str, Any]]:
+def _local_fallback_cached(text: str) -> Optional[Tuple[Optional[str], Optional[str], str]]:
     """
-    Intenta resolver el comando con reglas locales sin necesidad de IA.
-    Devuelve un intent dict o None si no puede resolverlo localmente.
-    
-    Usa caché LRU — comandos repetidos se resuelven en ~0ms.
-    Retorna tuplas internamente para ser hashable; se convierte a dict al retornar.
+    Resuelve el comando con reglas locales y retorna una tupla inmutable
+    (intent, target, respuesta) para mantener segura la caché LRU.
     """
     t = normalize_text(text)
+    if not t:
+        return None
 
-    # 1. Búsqueda directa en patrones pre-normalizados
-    for norm_keywords, data in _NORMALIZED_PATTERNS:
-        if any(kw in t for kw in norm_keywords):
+    # 1. Búsqueda directa en patrones pre-compilados con límites de palabra
+    for pattern, data in _COMPILED_PATTERNS:
+        if pattern.search(t):
             return data
 
     # 2. Extracciones dinámicas (YouTube, Google, Abrir app)
-    
-    # YouTube — "pon X" es el comando más natural en español para reproducir música
-    if "youtube" in t or any(w in t for w in ["pon musica", "reproduce", "musica"]) or t.startswith("pon "):
-        query = t.replace("abre", "").replace("pon", "").replace("reproduce", "")
-        query = query.replace("musica", "").replace("youtube", "").replace("en ", "").strip()
-        return {"intent": "reproducir_youtube", "target": query, "respuesta": f"Buscando en YouTube: {query}."}
+    if _YT_TRIGGER_RE.search(t):
+        query = _clean_query(t, _YT_STRIP_RE)
+        return ("reproducir_youtube", query, f"Buscando en YouTube: {query}.")
 
-    # Google
-    if any(w in t for w in ["busca", "buscame", "google"]):
-        query = (
-            t.replace("busca", "").replace("buscame", "")
-            .replace("en google", "").replace("google", "").strip()
-        )
-        return {"intent": "buscar_google", "target": query, "respuesta": f"Buscando {query}."}
+    if _GOOGLE_TRIGGER_RE.search(t):
+        query = _clean_query(t, _GOOGLE_STRIP_RE)
+        return ("buscar_google", query, f"Buscando {query}.")
 
-    # Abrir app genérica (soporta "abre ...", "inicia ...", "ejecuta ...", "lanza ...")
-    verbos_abrir = ["abre", "abrir", "open", "inicia", "iniciar", "ejecuta", "ejecutar", "lanza", "lanzar"]
-    if any(w in t for w in verbos_abrir):
-        app = t
-        for kw in verbos_abrir:
-            app = app.replace(kw, "")
-        app = app.strip()
+    if _OPEN_APP_RE.search(t):
+        app = _clean_query(t, _OPEN_APP_RE)
         if app:
-            return {"intent": "abrir_aplicacion", "target": app, "respuesta": f"Intentando abrir {app}."}
+            return ("abrir_aplicacion", app, f"Intentando abrir {app}.")
 
     return None
+
+
+def local_fallback(text: str) -> Optional[Dict[str, Any]]:
+    """
+    Intenta resolver el comando con reglas locales sin necesidad de IA.
+    Devuelve una copia nueva del intent dict o None si no puede resolverlo localmente.
+    """
+    res = _local_fallback_cached(text)
+    if res is None:
+        return None
+    intent, target, respuesta = res
+    return {"intent": intent, "target": target, "respuesta": respuesta}

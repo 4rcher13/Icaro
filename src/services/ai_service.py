@@ -121,8 +121,9 @@ class AIService:
 
     INTENTS_VALIDOS = {
         "buscar_google", "control_volumen", "reproducir_youtube",
-        "cerrar_ventana", "abrir_aplicacion", "crear_carpeta",
-        "escribir_texto", "dar_hora_fecha", "suspender_equipo", "hacer_click",
+        "cerrar_ventana", "abrir_aplicacion", "actualizar_programas",
+        "escanear_programas", "crear_carpeta", "escribir_texto",
+        "dar_hora_fecha", "suspender_equipo", "hacer_click",
         "guardar_en_obsidian", "ver_pantalla", "plan_task"
     }
 

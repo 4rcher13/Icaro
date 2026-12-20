@@ -43,3 +43,11 @@ def test_action_service_sin_target():
     service = ActionService()
     res = service._abrir_aplicacion("")
     assert "Sin aplicación destino" in res
+
+
+@pytest.mark.unit
+def test_action_service_blocks_shell_injection(mock_app_scanner):
+    service = ActionService(app_scanner=mock_app_scanner)
+    res = service._abrir_aplicacion("notepad && dir")
+    assert "Acceso denegado" in res
+    mock_app_scanner.ejecutar_programa.assert_not_called()

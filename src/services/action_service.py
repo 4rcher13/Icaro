@@ -37,18 +37,7 @@ def _ensure_gui_modules():
         logger.warning("Módulos de automatización GUI no instalados. (pip install pyautogui pyperclip pygetwindow)")
 
 
-# Whitelist de aplicaciones permitidas por seguridad
-ALLOWED_APPS: Dict[str, str] = {
-    "word": "winword",
-    "excel": "excel",
-    "notepad": "notepad",
-    "calculadora": "calc",
-    "code": "code",
-    "vscode": "code",
-    "chrome": "chrome",
-    "edge": "msedge",
-    "spotify": "spotify",
-}
+_FORBIDDEN_SHELL_TOKENS = ("&&", "||", ";", "|", "`", "$(", ">", "<")
 
 class ActionService:
     """Ejecuta acciones en el sistema operativo sin lógica de cerebro ni audio."""
@@ -116,13 +105,14 @@ class ActionService:
 
     def _abrir_aplicacion(self, nombre_app: Optional[str]) -> str:
         """Abre una aplicación de forma dinámica usando el catálogo escaneado del sistema."""
-        if not nombre_app: 
+        if not nombre_app:
             return "Sin aplicación destino."
-            
+
         nombre_clean = nombre_app.strip()
-        
-        # 1. Compatibilidad: si el nombre está en ALLOWED_APPS y el escáner no lo tuviera
-        # intentamos ejecutarlo mediante el escáner dinámico como vía principal
+        if any(tok in nombre_clean for tok in _FORBIDDEN_SHELL_TOKENS):
+            logger.warning("Intento bloqueado de inyección en _abrir_aplicacion: %r", nombre_clean)
+            return "Acceso denegado: caracteres no permitidos en el nombre de la aplicación."
+
         return self.app_scanner.ejecutar_programa(nombre_clean)
 
     def _actualizar_programas(self) -> str:

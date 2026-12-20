@@ -71,3 +71,32 @@ def test_local_fallback_dynamic_youtube_and_google():
 def test_local_fallback_unknown():
     res = local_fallback("explícame la física cuántica")
     assert res is None
+
+
+@pytest.mark.unit
+def test_local_fallback_word_boundaries_and_clean_extraction():
+    # "ahora" no debe coincidir con "hora"; "ciclismo" no debe coincidir con "clic"
+    assert local_fallback("ahora mismo no se") is None
+    assert local_fallback("me gusta el ciclismo") is None
+
+    # "lanzar excel" no debe truncarse a "r excel"
+    res_lanzar = local_fallback("lanzar excel")
+    assert res_lanzar is not None
+    assert res_lanzar["intent"] == "abrir_aplicacion"
+    assert res_lanzar["target"] == "excel"
+
+    # "en" no debe corromper palabras como "tren"
+    res_yt = local_fallback("pon tren en youtube")
+    assert res_yt is not None
+    assert res_yt["intent"] == "reproducir_youtube"
+    assert res_yt["target"] == "tren"
+
+
+@pytest.mark.unit
+def test_local_fallback_cache_immutability():
+    first = local_fallback("dame la hora")
+    assert first is not None
+    first["target"] = "mutado"
+    second = local_fallback("dame la hora")
+    assert second is not None
+    assert second["target"] == "hora"

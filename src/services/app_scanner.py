@@ -7,9 +7,12 @@ import os
 import json
 import logging
 import platform
+import re
 import subprocess
 from pathlib import Path
 from typing import Dict, Optional, Tuple, List, Any
+
+from ..config.settings import DATA_DIR
 
 try:
     from rapidfuzz import process, fuzz
@@ -44,6 +47,12 @@ DEFAULT_ALIASES = {
 }
 
 
+_STOPWORDS_RE = re.compile(
+    r"\b(?:abre|abrir|inicia|iniciar|ejecuta|ejecutar|pon|poner|lanza|lanzar|"
+    r"el|la|los|las|un|una|programa|aplicacion|aplicación|app)\b"
+)
+
+
 class AppScannerService:
     """
     Gestiona el descubrimiento automático de programas instalados en el equipo,
@@ -51,7 +60,7 @@ class AppScannerService:
     """
 
     def __init__(self, cache_file: Optional[Path] = None):
-        self.cache_file = cache_file or Path("data/apps_cache.json")
+        self.cache_file = cache_file or (DATA_DIR / "apps_cache.json")
         # Diccionario: nombre_legible -> ruta_o_shell_target
         self.apps: Dict[str, str] = {}
         self._cargar_o_escanear()
@@ -169,16 +178,8 @@ class AppScannerService:
             if not self.apps:
                 return None
 
-        # 1. Limpiar stopwords comunes
-        q = query.lower()
-        for token in [
-            "abre", "abrir", "inicia", "iniciar", "ejecuta", "ejecutar", "pon", "poner",
-            "lanza", "lanzar", "el", "la", "los", "las", "un", "una", "programa", "aplicacion", "aplicación", "app"
-        ]:
-            # Reemplazar palabras completas
-            q = (" " + q + " ").replace(" " + token + " ", " ").strip()
-
-        q = q.strip()
+        # 1. Limpiar stopwords comunes con límites de palabra
+        q = re.sub(r"\s+", " ", _STOPWORDS_RE.sub(" ", query.lower())).strip()
         if not q:
             return None
 
