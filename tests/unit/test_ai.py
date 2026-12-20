@@ -166,6 +166,45 @@ class TestAI(unittest.TestCase):
         self.assertLessEqual(len(result["respuesta"]), self.ai.MAX_RESPUESTA_TTS + 5)
         self.assertGreater(len(result["respuesta"]), 100)
 
+    def test_parse_routing_data_preserves_contenido_nota(self):
+        """contenido_nota se conserva para guardar_en_obsidian."""
+        datos = {
+            "intent": "guardar_en_obsidian",
+            "target": "Mi Nota",
+            "respuesta": "Guardado.",
+            "contenido_nota": "# Título\nContenido",
+        }
+        result = self.ai._parse_routing_data(datos)
+        self.assertEqual(result["contenido_nota"], "# Título\nContenido")
+
+    def test_run_with_timeout_is_non_blocking(self):
+        """Si la tarea excede el timeout, _run_with_timeout debe retornar rápido sin esperar."""
+        import time
+        from concurrent.futures import TimeoutError as FuturesTimeout
+
+        def slow_fn():
+            time.sleep(0.5)
+            return "late"
+
+        start = time.perf_counter()
+        with self.assertRaises(FuturesTimeout):
+            self.ai._run_with_timeout(slow_fn, timeout=0.05)
+        elapsed = time.perf_counter() - start
+        self.assertLess(elapsed, 0.25)
+
+    def test_get_status_reports_mcps(self):
+        """get_status() consulta los MCPs cacheados/lazy correctamente."""
+        status = self.ai.get_status()
+        self.assertIn("mcps", status)
+        self.assertIn("obsidian", status["mcps"])
+        self.assertIn("sequential_thinking", status["mcps"])
+
+    def test_summarize_session_skips_system_events(self):
+        """summarize_session() ignora eventos system y retorna None si no hay charla."""
+        self.ai.ia_habilitada = True
+        res = self.ai.summarize_session([{"role": "system", "text": "evento interno"}])
+        self.assertIsNone(res)
+
 
 class TestSmartRoutingClassifier(unittest.TestCase):
     """Tests del clasificador de complejidad."""
