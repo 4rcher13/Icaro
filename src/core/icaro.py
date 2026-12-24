@@ -183,8 +183,6 @@ class Icaro:
                 setattr(self.ai, 'ia_habilitada', False)
             if hasattr(self.ai, 'ollama_habilitado'):
                 setattr(self.ai, 'ollama_habilitado', False)
-            if hasattr(self.ai, 'nvidia_habilitado'):
-                setattr(self.ai, 'nvidia_habilitado', False)
             if hasattr(self.ai, '_models_initialized'):
                 setattr(self.ai, '_models_initialized', True)
         logger.info("Modo --no-ai activo: solo comandos locales.")

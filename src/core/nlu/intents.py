@@ -1,5 +1,6 @@
 import logging
 import functools
+import re
 from typing import Optional, Dict, Any, Tuple
 from ...utils.text_utils import normalize_text
 
@@ -43,11 +44,14 @@ _LOCAL_PATTERNS: list[Tuple[list[str], Dict[str, Any]]] = [
      {"intent": None, "target": None, "respuesta": "Hola, ¿en qué te ayudo?"}),
 ]
 
-# Pre-normalizar los keywords al importar (una sola vez)
-_NORMALIZED_PATTERNS = [
-    ([normalize_text(kw) for kw in keywords], data)
+# Pre-normalizar los keywords y compilar regex con límites de palabra (una sola vez)
+_NORMALIZED_PATTERNS: list[Tuple[list[re.Pattern[str]], Dict[str, Any]]] = [
+    ([re.compile(rf"\b{re.escape(normalize_text(kw))}\b") for kw in keywords], data)
     for keywords, data in _LOCAL_PATTERNS
 ]
+
+# Verbos para abrir aplicaciones (ordenados de más largo a más corto, con límites de palabra)
+_VERBOS_ABRIR_RE = re.compile(r"\b(?:lanzar|lanza|ejecutar|ejecuta|iniciar|inicia|abrir|abre|open)\b")
 
 
 @functools.lru_cache(maxsize=128)
@@ -61,9 +65,9 @@ def local_fallback(text: str) -> Optional[Dict[str, Any]]:
     """
     t = normalize_text(text)
 
-    # 1. Búsqueda directa en patrones pre-normalizados
-    for norm_keywords, data in _NORMALIZED_PATTERNS:
-        if any(kw in t for kw in norm_keywords):
+    # 1. Búsqueda directa en patrones pre-normalizados (con límites de palabra)
+    for norm_patterns, data in _NORMALIZED_PATTERNS:
+        if any(pattern.search(t) for pattern in norm_patterns):
             return data
 
     # 2. Extracciones dinámicas (YouTube, Google, Abrir app)
@@ -83,12 +87,8 @@ def local_fallback(text: str) -> Optional[Dict[str, Any]]:
         return {"intent": "buscar_google", "target": query, "respuesta": f"Buscando {query}."}
 
     # Abrir app genérica (soporta "abre ...", "inicia ...", "ejecuta ...", "lanza ...")
-    verbos_abrir = ["abre", "abrir", "open", "inicia", "iniciar", "ejecuta", "ejecutar", "lanza", "lanzar"]
-    if any(w in t for w in verbos_abrir):
-        app = t
-        for kw in verbos_abrir:
-            app = app.replace(kw, "")
-        app = app.strip()
+    if _VERBOS_ABRIR_RE.search(t):
+        app = _VERBOS_ABRIR_RE.sub("", t).strip()
         if app:
             return {"intent": "abrir_aplicacion", "target": app, "respuesta": f"Intentando abrir {app}."}
 
