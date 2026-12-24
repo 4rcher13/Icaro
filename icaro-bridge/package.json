@@ -20,21 +20,42 @@
         "command": "icaro.sendContext",
         "title": "Icaro: Send Context"
       }
-    ]
-  },
-  "configuration": {
-    "title": "Icaro Bridge",
-    "properties": {
-      "icaroBridge.endpoint": {
-        "type": "string",
-        "default": "http://localhost:8000/context",
-        "description": "Endpoint used to send the active editor context to Icaro Core."
-      },
-      "icaroBridge.timeoutMs": {
-        "type": "number",
-        "default": 2000,
-        "minimum": 250,
-        "description": "Timeout in milliseconds for requests to Icaro Core."
+    ],
+    "configuration": {
+      "title": "Icaro Bridge",
+      "properties": {
+        "icaroBridge.endpoint": {
+          "type": "string",
+          "default": "http://localhost:8000/context",
+          "description": "Endpoint used to send the active editor context to Icaro Core."
+        },
+        "icaroBridge.timeoutMs": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 250,
+          "description": "Timeout in milliseconds for requests to Icaro Core."
+        },
+        "icaroBridge.maxCodeLength": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 1000,
+          "description": "Maximum number of characters from the active file sent to Icaro Core."
+        },
+        "icaroBridge.ignoredFilePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".env",
+            ".env.*",
+            "*.pem",
+            "*.key",
+            "id_rsa*",
+            "secrets.*"
+          ],
+          "description": "File name patterns excluded from context syncing for security."
+        }
       }
     }
   },

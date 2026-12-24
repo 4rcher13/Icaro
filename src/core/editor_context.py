@@ -15,3 +15,9 @@ def get_editor_context() -> Optional[Dict[str, Any]]:
     global _current_context
     with _context_lock:
         return _current_context
+
+def clear_editor_context() -> None:
+    """Limpia el contexto actual del editor de forma thread-safe."""
+    global _current_context
+    with _context_lock:
+        _current_context = None

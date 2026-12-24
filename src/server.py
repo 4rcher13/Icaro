@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
-from src.core.editor_context import update_editor_context
+from src.core.editor_context import clear_editor_context, update_editor_context
 
 app = FastAPI()
 
@@ -17,7 +17,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_LOCAL_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -43,7 +43,7 @@ def get_status():
 @app.post("/context")
 def receive_context(ctx: Context):
     # Guardar en memoria de forma thread-safe
-    update_editor_context(ctx.dict())
+    update_editor_context(ctx.model_dump())
     return {
         "message": "Context received",
         "file": ctx.fileName,
@@ -53,4 +53,10 @@ def receive_context(ctx: Context):
             "has_selection": ctx.selection is not None and len(ctx.selection.text) > 0
         }
     }
+
+@app.delete("/context")
+def delete_context():
+    """Limpia el contexto del editor cuando no hay archivo activo o es sensible."""
+    clear_editor_context()
+    return {"message": "Context cleared"}
 

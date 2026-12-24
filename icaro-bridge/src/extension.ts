@@ -1,3 +1,4 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 
 let statusBarItem: vscode.StatusBarItem;
@@ -9,6 +10,50 @@ interface IcaroSelection {
     endLine: number;
     endCharacter: number;
     text: string;
+}
+
+interface DebouncedFn {
+    (): void;
+    cancel: () => void;
+}
+
+function matchesPattern(fileName: string, pattern: string): boolean {
+    const lowerName = fileName.toLowerCase();
+    const lowerPattern = pattern.toLowerCase().trim();
+    if (!lowerPattern) {
+        return false;
+    }
+
+    const escaped = lowerPattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    return new RegExp(`^${escaped}$`).test(lowerName);
+}
+
+function isSensitiveDocument(document: vscode.TextDocument, patterns: string[]): boolean {
+    const baseName = path.basename(document.fileName || document.uri.path);
+    return patterns.some((pattern) => matchesPattern(baseName, pattern));
+}
+
+function debounce(fn: () => void, delay: number): DebouncedFn {
+    let timeoutId: NodeJS.Timeout | undefined;
+
+    const debounced = (() => {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+        }
+        timeoutId = setTimeout(() => {
+            timeoutId = undefined;
+            fn();
+        }, delay);
+    }) as DebouncedFn;
+
+    debounced.cancel = () => {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = undefined;
+        }
+    };
+
+    return debounced;
 }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -24,10 +69,35 @@ export function activate(context: vscode.ExtensionContext) {
     statusBarItem.show();
     context.subscriptions.push(statusBarItem);
 
+    async function clearRemoteContext(endpoint: string, timeoutMs: number): Promise<void> {
+        try {
+            await fetch(endpoint, {
+                method: 'DELETE',
+                signal: AbortSignal.timeout(timeoutMs)
+            });
+        } catch {
+            // Best-effort: el servidor puede no estar corriendo aún.
+        }
+    }
+
     async function sendContext(silent: boolean = true) {
+        const config = vscode.workspace.getConfiguration('icaroBridge');
+        const endpoint = config.get<string>('endpoint', 'http://localhost:8000/context');
+        const timeoutMs = config.get<number>('timeoutMs', 2000);
+        const maxCodeLength = config.get<number>('maxCodeLength', 20000);
+        const ignoredPatterns = config.get<string[]>('ignoredFilePatterns', [
+            '.env',
+            '.env.*',
+            '*.pem',
+            '*.key',
+            'id_rsa*',
+            'secrets.*'
+        ]);
+
         const editor = vscode.window.activeTextEditor;
 
         if (!editor) {
+            await clearRemoteContext(endpoint, timeoutMs);
             if (!silent) {
                 vscode.window.showErrorMessage('No hay archivo activo en el editor.');
             }
@@ -39,8 +109,22 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         const document = editor.document;
-        const selection = editor.selection;
+        if (document.uri.scheme !== 'file' && document.uri.scheme !== 'untitled') {
+            return;
+        }
 
+        if (isSensitiveDocument(document, ignoredPatterns)) {
+            await clearRemoteContext(endpoint, timeoutMs);
+            statusBarItem.text = '$(shield) Icaro: Archivo protegido';
+            statusBarItem.tooltip = 'Archivo excluido de sincronizacion por seguridad';
+            statusBarItem.backgroundColor = undefined;
+            if (!silent) {
+                vscode.window.showWarningMessage('Este archivo esta excluido de la sincronizacion con Icaro por seguridad.');
+            }
+            return;
+        }
+
+        const selection = editor.selection;
         let selectionData: IcaroSelection | null = null;
         if (!selection.isEmpty) {
             selectionData = {
@@ -52,19 +136,18 @@ export function activate(context: vscode.ExtensionContext) {
             };
         }
 
+        const fullCode = document.getText();
+        const code = fullCode.length > maxCodeLength ? fullCode.slice(0, maxCodeLength) : fullCode;
+
         const payload = {
             fileName: document.fileName,
             language: document.languageId,
-            code: document.getText(),
+            code,
             selection: selectionData,
             timestamp: new Date().toISOString()
         };
 
         try {
-            const config = vscode.workspace.getConfiguration('icaroBridge');
-            const endpoint = config.get<string>('endpoint', 'http://localhost:8000/context');
-            const timeoutMs = config.get<number>('timeoutMs', 2000);
-
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
@@ -101,24 +184,19 @@ export function activate(context: vscode.ExtensionContext) {
         }
     }
 
-    function debounce(fn: () => void, delay: number) {
-        let timeoutId: NodeJS.Timeout | undefined;
-
-        return () => {
-            if (timeoutId) {
-                clearTimeout(timeoutId);
-            }
-
-            timeoutId = setTimeout(fn, delay);
-        };
-    }
-
     const debouncedSendText = debounce(() => {
         void sendContext(true);
     }, 1200);
     const debouncedSendSelection = debounce(() => {
         void sendContext(true);
     }, 800);
+
+    context.subscriptions.push({
+        dispose: () => {
+            debouncedSendText.cancel();
+            debouncedSendSelection.cancel();
+        }
+    });
 
     void sendContext(true);
 
