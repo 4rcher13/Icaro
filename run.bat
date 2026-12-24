@@ -7,10 +7,9 @@ set "PYTHONPATH=%PROJECT_ROOT%."
 call "%PROJECT_ROOT%src\audio\compile_audio.bat"
 if errorlevel 1 (
     echo.
-    echo ERROR: No se pudo compilar el servicio nativo de audio.
-    echo El asistente no se iniciara porque icaro_audio.dll no esta disponible.
-    pause
-    exit /b 1
+    echo [AVISO] No se pudo compilar icaro_audio.dll ^(g++ no disponible o error de compilacion^).
+    echo [AVISO] Continuando con el backend de audio en Python.
+    echo.
 )
 
 :: Descomenta la siguiente linea si quieres forzar el modo terminal (sin micrófono)
