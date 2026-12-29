@@ -49,3 +49,8 @@ src/audio/*.o
 
 # Modelos ONNX locales (descargar de forma manual, ver README)
 src/models/*.onnx
+
+# Archivos locales
+src/data/historial.json
+data/apps_cache.json
+data/*.mp3
