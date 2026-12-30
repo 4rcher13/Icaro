@@ -13,7 +13,6 @@ class AIProtocol(Protocol):
 
     ia_habilitada: bool
     ollama_habilitado: bool
-    nvidia_habilitado: bool
     _models_initialized: bool
 
 class MemoryProtocol(Protocol):

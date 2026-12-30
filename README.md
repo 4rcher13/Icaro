@@ -15,7 +15,7 @@ Research, Reviewed Repositories, and Potential Features:
 
 - **Voice-Activated & VAD-Driven**: Listens for the wake word *"Ícaro"* and processes commands with advanced Voice Activity Detection (VAD) using `webrtcvad` for smooth conversations.
 - **State-Machine Architecture**: Managed via a formal state machine (`INITIALIZING`, `SLEEPING`, `LISTENING`, `THINKING`, `SPEAKING`, `ERROR`) to ensure reliable state transitions and UI updates.
-- **Hybrid AI Engine**: Leverages local LLMs via **Ollama** (e.g., `qwen2.5:1.5b`) for complete privacy and offline control, or cloud power via the official **Google Gemini SDK** (`google-genai`).
+- **Hybrid AI Engine**: Leverages local LLMs via **Ollama** (e.g., `qwen2.5-coder:latest`) for complete privacy and offline control, or cloud power via the official **Google Gemini SDK** (`google-genai`).
 - **Semantic Memory (RAG)**: Integrates **ChromaDB** with sentence-transformer embeddings to store chat summaries and recall contextual details from previous sessions.
 - **Real-Time Telemetry Overlay**: Launches a lightweight HTML/CSS/JS status widget that reflects Ícaro's internal state (listening, thinking, speaking) and displays transcripts dynamically.
 - **Model Context Protocol (MCP)**: Custom MCP clients for rich third-party tool connectivity:
@@ -52,7 +52,7 @@ graph TD
    - **Windows**: PyAudio is installed via pre-built wheels in python requirements automatically.
 3. **Ollama** (Optional, for offline local models):
    - Download and install [Ollama](https://ollama.com).
-   - Pull the default model: `ollama pull qwen2.5:1.5b`.
+   - Pull the default model: `ollama pull qwen2.5-coder:latest`.
 
 ---
 
@@ -91,7 +91,7 @@ graph TD
 
 2. Open `.env` and fill in the required variables:
    - `GEMINI_API_KEY`: Your Google Gemini API key (optional, falls back to Ollama if empty).
-   - `MODELO_OLLAMA`: Ollama model to use (default: `qwen2.5:1.5b`).
+   - `MODELO_OLLAMA`: Ollama model to use (default: `qwen2.5-coder:latest`; falls back to `qwen2.5:1.5b` if already installed).
    - `SECRET_KEY`: Private cryptographic key for session verification (automatically generated dynamically in development if left empty).
    - `OBSIDIAN_VAULT_PATH`: Path to your personal Obsidian Vault directory (optional).
    - `GITHUB_TOKEN`: GitHub Personal Access Token (optional, for GitHub MCP).

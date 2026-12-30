@@ -13,10 +13,8 @@ class TestAI(unittest.TestCase):
     def setUp(self):
         self.patcher_ollama = patch("src.services.ai_service.ollama", new=None)
         self.patcher_genai = patch("src.services.ai_service.genai", new=None)
-        self.patcher_openai = patch("src.services.ai_service.OpenAI", new=None)
         self.patcher_ollama.start()
         self.patcher_genai.start()
-        self.patcher_openai.start()
         
         self.mem_mock = MagicMock()
         self.mem_mock.get_recent.return_value = []
@@ -63,7 +61,6 @@ class TestAI(unittest.TestCase):
         """Si la API falla, retorna fallback seguro."""
         self.ai.ia_habilitada = True
         self.ai.ollama_habilitado = False
-        self.ai.nvidia_habilitado = False
         self.ai._models_initialized = True
         self.ai.client = MagicMock()
         self.ai.client.models.generate_content.side_effect = Exception("API Caída o Timeout")
@@ -124,7 +121,6 @@ class TestAI(unittest.TestCase):
             self.ai._models_initialized = True
             self.ai.ia_habilitada = False
             self.ai.ollama_habilitado = False
-            self.ai.nvidia_habilitado = False
             
             # Comando que no tiene fallback local
             res = self.ai.route_command("explícame que es machine learning")
@@ -147,13 +143,11 @@ class TestAI(unittest.TestCase):
         """disable_ai() desactiva todos los motores."""
         self.ai.ia_habilitada = True
         self.ai.ollama_habilitado = True
-        self.ai.nvidia_habilitado = True
         
         self.ai.disable_ai()
         
         self.assertFalse(self.ai.ia_habilitada)
         self.assertFalse(self.ai.ollama_habilitado)
-        self.assertFalse(self.ai.nvidia_habilitado)
 
     def test_truncado_respuesta_larga(self):
         """Respuestas largas se truncan para TTS."""

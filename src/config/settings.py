@@ -61,7 +61,6 @@ JWT_EXPIRATION: int = int(os.getenv("JWT_EXPIRATION", "3600"))
 # API keys
 # ----------------------------------------------------------------------
 GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY")
-NVIDIA_API_KEY: Optional[str] = os.getenv("NVIDIA_API_KEY")
 OPENAI_API_KEY: Optional[str] = os.getenv("API_KEY_OPENAI")
 EXTERNAL_API_KEY: Optional[str] = os.getenv("API_KEY_EXTERNAL")
 GITHUB_TOKEN: Optional[str] = os.getenv("GITHUB_TOKEN")
@@ -83,7 +82,10 @@ WAKE_WORD: Set[str] = {"ícaro", "icaro", "hícaro", "e caro", "y claro", "y cre
 # ----------------------------------------------------------------------
 # Modelos de IA
 # ----------------------------------------------------------------------
-MODELO_LOCAL: str = os.getenv("MODELO_OLLAMA", "qwen2.5:1.5b")
+MODELO_LOCAL: str = os.getenv("MODELO_OLLAMA", "qwen2.5-coder:latest")
+OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "15m")
+OLLAMA_TIMEOUT: float = float(os.getenv("OLLAMA_TIMEOUT", "30.0"))
 AI_WARMUP: bool = _env_bool("AI_WARMUP")
 AI_ENABLE_RAG: bool = _env_bool("AI_ENABLE_RAG", "true")
 AI_ENABLE_MCP: bool = _env_bool("AI_ENABLE_MCP", "true")
