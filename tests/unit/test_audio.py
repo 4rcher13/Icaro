@@ -110,6 +110,44 @@ class TestAudio(unittest.TestCase):
             self.assertIn("Continuando con el backend de audio en Python", result.stdout)
             self.assertIn("CONTINUED", result.stdout)
 
+    @unittest.skipUnless(sys.platform == "win32", "run.bat solo se ejecuta en Windows")
+    def test_run_bat_exits_when_stale_dll_cannot_be_removed(self):
+        """Si falla compile_audio.bat y la DLL obsoleta sigue en uso, run.bat debe abortar."""
+        repo_root = Path(__file__).resolve().parent.parent.parent
+        run_bat = (repo_root / "run.bat").read_text(encoding="utf-8")
+        marker = ":: ── Lanzar widget UI"
+        self.assertIn(marker, run_bat)
+        compile_block = run_bat.split(marker, 1)[0]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            audio_dir = tmp_root / "src" / "audio"
+            audio_dir.mkdir(parents=True)
+
+            stale_dll = audio_dir / "icaro_audio.dll"
+            stale_dll.write_bytes(b"stale")
+
+            fake_compile = audio_dir / "compile_audio.bat"
+            fake_compile.write_text("@echo off\nexit /b 1\n", encoding="utf-8")
+
+            harness = tmp_root / "test_run.bat"
+            harness.write_text(compile_block + "\necho CONTINUED\nexit /b 0\n", encoding="utf-8")
+
+            # Mantener la DLL abierta bloquea su eliminación en Windows (sin FILE_SHARE_DELETE).
+            with open(stale_dll, "rb"):
+                result = subprocess.run(
+                    ["cmd.exe", "/c", "call", str(harness)],
+                    cwd=str(tmp_root),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+            self.assertNotEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+            self.assertTrue(stale_dll.exists())
+            self.assertIn("No se pudo eliminar icaro_audio.dll obsoleta", result.stdout)
+            self.assertNotIn("CONTINUED", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

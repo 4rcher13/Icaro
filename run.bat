@@ -9,7 +9,9 @@ if errorlevel 1 (
     if exist "%PROJECT_ROOT%src\audio\icaro_audio.dll" (
         del /f /q "%PROJECT_ROOT%src\audio\icaro_audio.dll"
         if exist "%PROJECT_ROOT%src\audio\icaro_audio.dll" (
-            echo [AVISO] No se pudo eliminar icaro_audio.dll obsoleta.
+            echo [ERROR] No se pudo eliminar icaro_audio.dll obsoleta.
+            echo [ERROR] Cierra cualquier proceso que este usando la DLL e intenta de nuevo.
+            endlocal & exit /b 1
         ) else (
             echo [AVISO] Se elimino icaro_audio.dll obsoleta para usar el backend de Python.
         )
