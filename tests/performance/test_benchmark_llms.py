@@ -284,8 +284,8 @@ def run_benchmark():
         key=lambda x: x[1],
         default=("N/A", 0),
     )
-    print(f"\n  🏆 Más rápido:       {best_speed[0]} ({best_speed[1]:.0f}ms avg)")
-    print(f"  🏆 Mejor calidad:    {best_quality[0]} ({best_quality[1]:.1f}/100 avg)")
+    print(f"\n Más rápido:       {best_speed[0]} ({best_speed[1]:.0f}ms avg)")
+    print(f"  Mejor calidad:    {best_quality[0]} ({best_quality[1]:.1f}/100 avg)")
     print("\n" + "═" * 70 + "\n")
 
     return results
@@ -360,7 +360,7 @@ def test_model_init_under_5s():
     ai._ensure_models_initialized()
     elapsed_ms = (time.perf_counter() - t0) * 1000
     assert elapsed_ms < 5000, f"Init de modelos tardó {elapsed_ms:.0f}ms (máx 5000ms)"
-    print(f"\n  ⚡ model init: {elapsed_ms:.0f}ms | gemini={ai.ia_habilitada} ollama={ai.ollama_habilitado} nvidia={ai.nvidia_habilitado}")
+    print(f"\n  model init: {elapsed_ms:.0f}ms | gemini={ai.ia_habilitada} ollama={ai.ollama_habilitado}")
 
 
 def test_ollama_codigo():

@@ -26,6 +26,7 @@
       "properties": {
         "icaroBridge.endpoint": {
           "type": "string",
+          "scope": "application",
           "default": "http://localhost:8000/context",
           "description": "Endpoint used to send the active editor context to Icaro Core."
         },
@@ -52,6 +53,8 @@
             "*.pem",
             "*.key",
             "id_rsa*",
+            "id_ed25519*",
+            ".npmrc",
             "secrets.*"
           ],
           "description": "File name patterns excluded from context syncing for security."
