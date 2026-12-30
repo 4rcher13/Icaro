@@ -736,12 +736,18 @@ JSON:"""
         if datos:
             result = self._parse_routing_data(datos)
             if "<untrusted_editor_context>" in contexto and result.get("intent") is not None:
+                blocked_intent = result.get("intent")
                 logger.warning(
                     "Intención '%s' bloqueada automáticamente porque el prompt incluyó contexto no confiable del editor.",
-                    result.get("intent"),
+                    blocked_intent,
                 )
                 result["intent"] = None
+                result["blocked_intent"] = blocked_intent
                 result["requires_confirmation"] = True
+                result["respuesta"] = (
+                    f"Por seguridad no ejecuté '{blocked_intent}' automáticamente porque hay código del editor en el contexto. "
+                    "Si quieres que la ejecute, pídemelo directamente sin incluir el archivo."
+                )
             bus.publish(EventType.INTENT_ROUTED, result)
             logger.debug(
                 "Routing completado en %.0fms (intent=%s)",
