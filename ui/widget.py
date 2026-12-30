@@ -8,16 +8,20 @@ Protocolo UDP recibido: "estado|transcripcion|respuesta"
   - transcripcion: Texto que el usuario dijo (puede estar vacío).
   - respuesta:    Última respuesta de Ícaro (puede estar vacía).
 """
-import webview
 import threading
 import socket
 import os
-from typing import Optional
+from typing import Any, Optional
+
+try:
+    import webview
+except ImportError:
+    webview = None  # type: ignore[assignment]
 
 class Api:
     """Puente Python↔JavaScript expuesto al widget HTML."""
 
-    def __init__(self, window_container: list[Optional[webview.Window]]) -> None:
+    def __init__(self, window_container: list[Optional[Any]]) -> None:
         self._refs = window_container
 
     def close(self) -> None:
@@ -27,6 +31,19 @@ class Api:
                 self._refs[0].destroy()
         except Exception as exc:
             print(f"[UI] Error cerrando ventana: {exc}")
+
+
+_UDP_BUFFER_SIZE = 65535
+
+
+def _parse_telemetry_payload(raw_data: bytes) -> tuple[str, str, str]:
+    """Decodifica de forma segura un datagrama UDP 'estado|transcripcion|respuesta'."""
+    payload = raw_data.decode("utf-8", errors="replace").strip()
+    parts = payload.split("|", 2)
+    state = parts[0] if len(parts) > 0 and parts[0] else "sleeping"
+    transcript = parts[1] if len(parts) > 1 else ""
+    response = parts[2] if len(parts) > 2 else ""
+    return state, transcript, response
 
 
 def _escape_js(s: str) -> str:
@@ -39,7 +56,7 @@ def _escape_js(s: str) -> str:
     )
 
 
-def udp_listener(window: webview.Window) -> None:
+def udp_listener(window: Any) -> None:
     """
     Hilo daemon que escucha paquetes UDP y reenvía cambios de estado al HTML.
     Timeout de 1 s para que el hilo pueda terminar limpiamente al cerrar la app.
@@ -53,34 +70,34 @@ def udp_listener(window: webview.Window) -> None:
         print(f"[UI ERR] No se pudo vincular puerto 5005: {exc}")
         return
 
-    while True:
-        try:
-            data, _ = sock.recvfrom(1024)
-            payload = data.decode("utf-8").strip()
+    try:
+        while True:
+            try:
+                data, _ = sock.recvfrom(_UDP_BUFFER_SIZE)
+                state, transcript, response = _parse_telemetry_payload(data)
 
-            parts = payload.split("|", 2)
-            state      = parts[0] if len(parts) > 0 else "sleeping"
-            transcript = parts[1] if len(parts) > 1 else ""
-            response   = parts[2] if len(parts) > 2 else ""
+                window.evaluate_js(
+                    f"changeState('{_escape_js(state)}',"
+                    f"'{_escape_js(transcript)}',"
+                    f"'{_escape_js(response)}')"
+                )
 
-            window.evaluate_js(
-                f"changeState('{_escape_js(state)}',"
-                f"'{_escape_js(transcript)}',"
-                f"'{_escape_js(response)}')"
-            )
-
-        except socket.timeout:
-            continue  # Normal — permite re-chequear sin bloquear para siempre
-        except OSError:
-            break     # Socket cerrado → salir limpiamente
-        except Exception as exc:
-            print(f"[UI ERR] Telemetría: {exc}")
+            except socket.timeout:
+                continue  # Normal — permite re-chequear sin bloquear para siempre
+            except OSError:
+                break     # Socket cerrado → salir limpiamente
+            except Exception as exc:
+                print(f"[UI ERR] Telemetría: {exc}")
+    finally:
+        sock.close()
 
 
 if __name__ == "__main__":
+    if webview is None:
+        raise RuntimeError("pywebview no está instalado. Instálalo con: pip install pywebview")
     html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "widget.html")
 
-    window_ref: list[Optional[webview.Window]] = [None]
+    window_ref: list[Optional[Any]] = [None]
     api = Api(window_ref)
 
     window = webview.create_window( #

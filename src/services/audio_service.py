@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import threading
 import logging
@@ -91,6 +92,7 @@ except ImportError:
     logging.warning("gTTS no está instalado. Fallback a pyttsx3 activo.")
 
 from ..config.settings import (
+    DATA_DIR,
     VOICE_RATE,
     TIMEOUT_SILENCIO,
     LIMITE_SEGUNDOS,
@@ -101,8 +103,7 @@ from ..config.settings import (
 
 logger = logging.getLogger(__name__)
 
-# B4 FIX: ruta absoluta calculada una vez, independiente del cwd del proceso
-_DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+_DATA_DIR = DATA_DIR
 _TTS_TEMP_PATH = str(_DATA_DIR / "tts_temp.mp3")
 
 def play_mp3_winmm(filepath: str) -> bool:
@@ -111,8 +112,6 @@ def play_mp3_winmm(filepath: str) -> bool:
     if platform.system() != "Windows":
         return False
     try:
-        import ctypes
-        import os
         if not os.path.exists(filepath):
             return False
         path_clean = os.path.abspath(filepath).replace('\\', '/')
@@ -275,7 +274,6 @@ class AudioService:
         
         # B13 FIX: dividir por cualquier separador de oración o salto de línea
         # Soporta tanto ". " como ".\n" y variantes mixtas
-        import re
         frases = [f.strip() for f in re.split(r'(?<=[.!?])\s+|\n+', texto_limpio) if f.strip()]
         
         for frase in frases:
@@ -450,6 +448,7 @@ class AudioService:
         peak_sample = 0
         sum_squares = 0.0
         
+        stopped = False
         try:
             while True:
                 # Leer desde la DLL. Bloquea hasta 1000ms.
@@ -506,6 +505,7 @@ class AudioService:
                     
             # Detener captura y liberar recursos en C++
             _dll.IcaroAudio_Stop()
+            stopped = True
             
             # Obtener y mostrar estadísticas de audio para diagnóstico
             stats = AudioStats()
@@ -537,7 +537,7 @@ class AudioService:
             logger.error(f"Error en bucle de escucha WASAPI: {e}")
             return ""
         finally:
-            if _dll:
+            if _dll and not stopped:
                 _dll.IcaroAudio_Stop()
 
     def escuchar(

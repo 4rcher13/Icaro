@@ -6,11 +6,20 @@ set "PYTHONPATH=%PROJECT_ROOT%."
 :: ── Compilar el backend nativo de audio antes de iniciar Python ───
 call "%PROJECT_ROOT%src\audio\compile_audio.bat"
 if errorlevel 1 (
+    if exist "%PROJECT_ROOT%src\audio\icaro_audio.dll" (
+        del /f /q "%PROJECT_ROOT%src\audio\icaro_audio.dll"
+        if exist "%PROJECT_ROOT%src\audio\icaro_audio.dll" (
+            echo [ERROR] No se pudo eliminar icaro_audio.dll obsoleta.
+            echo [ERROR] Cierra cualquier proceso que este usando la DLL e intenta de nuevo.
+            endlocal & exit /b 1
+        ) else (
+            echo [AVISO] Se elimino icaro_audio.dll obsoleta para usar el backend de Python.
+        )
+    )
     echo.
-    echo ERROR: No se pudo compilar el servicio nativo de audio.
-    echo El asistente no se iniciara porque icaro_audio.dll no esta disponible.
-    pause
-    exit /b 1
+    echo [AVISO] No se pudo compilar icaro_audio.dll ^(g++ no disponible o error de compilacion^).
+    echo [AVISO] Continuando con el backend de audio en Python.
+    echo.
 )
 
 :: Descomenta la siguiente linea si quieres forzar el modo terminal (sin micrófono)
